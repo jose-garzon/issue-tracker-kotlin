@@ -1,3 +1,7 @@
 <resources>
-    <string name="app_name">issue-tracker</string>
+    <string name="app_name">Issue Tracker</string>
+    <string name="title_label">Title</string>
+    <string name="description_label">Description</string>
+    <string name="add_button">Add</string>
+    <string name="empty_list">There is no issues yet</string>
 </resources>
