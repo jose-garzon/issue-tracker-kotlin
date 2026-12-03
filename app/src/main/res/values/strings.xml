@@ -4,4 +4,5 @@
     <string name="description_label">Description</string>
     <string name="add_button">Add</string>
     <string name="empty_list">There is no issues yet</string>
+    <string name="sync_button">Sync</string>
 </resources>
