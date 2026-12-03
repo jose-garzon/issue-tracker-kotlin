@@ -7,6 +7,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -40,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         val etDescription = findViewById<EditText>(R.id.etDescription)
         val spPriority = findViewById<Spinner>(R.id.spPriority)
         val btnAdd = findViewById<Button>(R.id.btnAdd)
+        val btnSync = findViewById<Button>(R.id.btnSync)
         val tvEmpty = findViewById<TextView>(R.id.tvEmpty)
         val rvIssues = findViewById<RecyclerView>(R.id.rvIssues)
 
@@ -57,6 +59,8 @@ class MainActivity : AppCompatActivity() {
         rvIssues.layoutManager = LinearLayoutManager(this)
         rvIssues.adapter = adapter
 
+        btnSync.setOnClickListener { viewModel.refresh() }
+
         btnAdd.setOnClickListener {
             val created = viewModel.create(
                 title = etTitle.text.toString(),
@@ -73,9 +77,19 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.issues.collect { issues ->
-                    adapter.submitList(issues)
-                    tvEmpty.visibility = if (issues.isEmpty()) View.VISIBLE else View.GONE
+                launch {
+                    viewModel.issues.collect { issues ->
+                        adapter.submitList(issues)
+                        tvEmpty.visibility = if (issues.isEmpty()) View.VISIBLE else View.GONE
+                    }
+                }
+                launch {
+                    viewModel.error.collect { message ->
+                        if (message != null) {
+                            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                            viewModel.errorShown()
+                        }
+                    }
                 }
             }
         }

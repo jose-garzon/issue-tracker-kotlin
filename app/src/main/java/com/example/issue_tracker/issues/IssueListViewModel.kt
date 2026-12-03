@@ -1,10 +1,12 @@
 package com.example.issue_tracker.issues
-import com.example.issue_tracker.IssueTrackerApp
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.issue_tracker.IssueTrackerApp
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -17,25 +19,59 @@ class IssueListViewModel(
     val issues: StateFlow<List<IssueEntity>> = repository.getAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val error = MutableStateFlow<String?>(null)
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            try {
+                repository.refresh()
+            } catch (e: Exception) {
+                error.value = "Could not sync: ${e.message}"
+            }
+        }
+    }
+
     fun create(title: String, description: String, priority: Priority): Boolean {
         if (title.isBlank()) return false
+
         viewModelScope.launch {
-            repository.create(
-                title = title.trim(),
-                description = description.trim().ifBlank { null },
-                priority = priority
-            )
+            try {
+                repository.create(title.trim(), description.trim().ifBlank { null }, priority)
+            } catch (e: Exception) {
+                error.value = "Could not create: ${e.message}"
+            }
         }
         return true
     }
 
     fun toggleStatus(issue: IssueEntity) {
         val newStatus = if (issue.status == Status.OPEN) Status.CLOSED else Status.OPEN
-        viewModelScope.launch { repository.changeStatus(issue, newStatus) }
+
+        viewModelScope.launch {
+            try {
+                repository.changeStatus(issue, newStatus)
+            } catch (e: Exception) {
+                error.value = "Could not update: ${e.message}"
+            }
+        }
     }
 
     fun delete(issue: IssueEntity) {
-        viewModelScope.launch { repository.delete(issue) }
+        viewModelScope.launch {
+            try {
+                repository.delete(issue)
+            } catch (e: Exception) {
+                error.value = "Could not delete: ${e.message}"
+            }
+        }
+    }
+
+    fun errorShown() {
+        error.value = null
     }
 
     companion object {
