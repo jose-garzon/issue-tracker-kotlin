@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "issues")
-class IssueEntity(
+data class IssueEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "github_number") val githubNumber: Int? = null,
     val title: String,
